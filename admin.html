@@ -43,7 +43,7 @@ h2.sec{font-family:var(--mono);font-size:11px;letter-spacing:.26em;color:var(--m
 <main>
 <div id="login" class="panel">
  <div class="code">KLINK ADMIN</div>
- <input id="pass" type="password" placeholder="Passcode" autocomplete="off">
+ <input id="pass" type="text" placeholder="Passcode" autocomplete="off">
  <div class="err" id="lerr">Wrong passcode.</div>
  <button class="btn" onclick="login()">UNLOCK</button>
 </div>
@@ -74,5 +74,5 @@ document.querySelector('#otable tbody').innerHTML=rows.map(o=>`<tr><td style="fo
 document.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const c=b.dataset.save;const tr=b.closest('tr');const st=tr.querySelector('.stsel').value,mch=tr.querySelector('.msel').value;const r=await admin('set_status',c,st,mch);if(r&&r.ok){b.textContent='SAVED';setTimeout(()=>b.textContent='SAVE',1200);render(await admin('orders'))}});
 document.querySelector('#rtable tbody').innerHTML=(await admin('rentals')).rows.map(r=>`<tr><td style="font-family:var(--mono);color:var(--amber)">${esc(r.machine)}</td><td>${esc(r.booking_date)}</td><td style="font-family:var(--mono)">${esc(r.slot)}</td><td>${esc(r.name)}<br><span class="muted">${esc(r.phone)}</span></td><td class="muted">${fmt(r.created_at)}</td></tr>`).join('')}
 document.getElementById('pass').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
-if(sessionStorage.getItem('klinkAdmin')){const r=await admin('orders');if(r&&r.ok){document.getElementById('login').style.display='none';document.getElementById('out').style.display='block';document.getElementById('nav').style.display='flex';tabs();render(r)}}
+(async()=>{if(sessionStorage.getItem('klinkAdmin')){const r=await admin('orders');if(r&&r.ok){document.getElementById('login').style.display='none';document.getElementById('out').style.display='block';document.getElementById('nav').style.display='flex';tabs();render(r)}}})();
 </script></body></html>
