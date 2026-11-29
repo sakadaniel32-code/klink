@@ -170,7 +170,7 @@ document.getElementById('t_line').innerHTML=STAGES.map((s,j)=>`<div class="stage
 t_input.addEventListener('keydown',e=>{if(e.key==='Enter')track()});
 const r_date=document.getElementById('r_date');r_date.min=new Date().toISOString().slice(0,10);r_date.onchange=loadSlots;
 async function loadSlots(){const err=document.getElementById('rerr');err.style.display='none';if(!r_date.value)return;let sel=null;
-const{data}=await sb.rpc('klink_free_slots',{p_machine:r_machine.value,p_date:r_date.value});const all=['10:00-12:00','12:00-14:00','14:00-16:00','16:00-18:00','18:00-20:00'];const free=new Set(data||[]);
+const{data}=await sb.rpc('klink_free_slots',{p_machine:r_machine.value,p_date:r_date.value});const all=['10:00-12:00','12:00-14:00','14:00-16:00','16:00-18:00','18:00-20:00'];const free=new Set((data||[]).map(r=>r.slot||r));
 document.getElementById('r_slots').innerHTML=all.map(s=>`<span class="slot ${free.has(s)?'':'none'}" data-s="${s}">${s}</span>`).join('');
 document.querySelectorAll('#r_slots .slot:not(.none)').forEach(el=>el.onclick=()=>{document.querySelectorAll('#r_slots .slot').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');sel=el.dataset.s})}
 async function bookSlot(){const err=document.getElementById('rerr');err.style.display='none';const sel=document.querySelector('#r_slots .slot.sel');
