@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Klink — Laundry Console</title>
+<meta name="description" content="Klink: request a wash, track it live, rent a machine.">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0D0F;--panel:#14181C;--panel2:#191E24;--line:#262C33;--ink:#E9ECEF;--mute:#8B939B;--amber:#FFB020;--amber-soft:rgba(255,176,32,.14);--green:#3DDC84;--red:#FF6B6B;--mono:'Chakra Petch',monospace;--body:Inter,sans-serif}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);min-height:100vh;background-image:radial-gradient(rgba(255,255,255,.025) 1px,transparent 1px);background-size:22px 22px}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line);background:rgba(11,13,15,.94);position:sticky;top:0;z-index:5;backdrop-filter:blur(6px)}
+.brand{font-family:var(--mono);font-weight:700;font-size:22px;letter-spacing:.14em}
+.brand b{color:var(--amber)}
+.brand small{display:block;font-size:9px;letter-spacing:.32em;color:var(--mute);font-weight:500}
+nav{display:flex;gap:8px}
+nav button{font-family:var(--mono);font-size:12px;letter-spacing:.12em;padding:9px 16px;background:transparent;color:var(--mute);border:1px solid var(--line);border-radius:8px;cursor:pointer;transition:.15s}
+nav button.on{color:#0B0D0F;background:var(--amber);border-color:var(--amber);font-weight:600}
+nav button:not(.on):hover{color:var(--ink);border-color:#3a424b}
+main{max-width:960px;margin:0 auto;padding:26px 18px 60px}
+.tab{display:none}.tab.on{display:block}
+h2.sec{font-family:var(--mono);font-size:12px;letter-spacing:.28em;color:var(--mute);margin:26px 0 12px;display:flex;align-items:center;gap:10px}
+h2.sec:before{content:"";width:22px;height:1px;background:var(--amber)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+/* machine board */
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.mtile{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px 12px;text-align:center}
+.mtile .drum{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;border:3px solid var(--line);display:flex;align-items:center;justify-content:center;position:relative;background:radial-gradient(circle at 35% 30%,#23292f,#12151a)}
+.mtile.busy .drum{border-color:var(--amber);box-shadow:0 0 0 3px var(--amber-soft)}
+.mtile .load{width:26px;height:18px;border-radius:50% 50% 45% 45%;background:#2e353d;transition:.3s}
+.mtile.busy .load{background:var(--amber);animation:tumble 1.4s ease-in-out infinite}
+.mtile.busy.drying .load{animation-duration:.5s}
+@keyframes tumble{0%,100%{transform:translateY(-3px) rotate(-12deg)}50%{transform:translateY(3px) rotate(12deg)}}
+.mtile .mid{font-family:var(--mono);font-size:11px;letter-spacing:.14em;margin-bottom:6px}
+.mtile .st{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--green)}
+.mtile.busy .st{color:var(--amber)}
+.led{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;margin-right:6px;box-shadow:0 0 6px var(--green)}
+.mtile.busy .led{background:var(--amber);box-shadow:0 0 6px var(--amber)}
+/* form */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid .full{grid-column:1/-1}
+label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--mute);margin-bottom:6px}
+input,select,textarea{width:100%;background:#0E1114;border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:11px 13px;font-size:14px;font-family:var(--body);outline:none;transition:.15s}
+input:focus,select:focus,textarea:focus{border-color:var(--amber)}
+.radios{display:flex;gap:10px}
+.radios label{flex:1;background:#0E1114;border:1px solid var(--line);border-radius:9px;padding:11px;text-align:center;cursor:pointer;color:var(--mute);font-size:11px;letter-spacing:.14em;margin:0}
+.radios input{display:none}
+.radios label.sel{border-color:var(--amber);color:var(--amber);background:var(--amber-soft)}
+.btn{font-family:var(--mono);font-size:13px;letter-spacing:.16em;font-weight:600;background:var(--amber);color:#0B0D0F;border:none;border-radius:9px;padding:13px 22px;cursor:pointer;width:100%}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--amber);border:1px solid var(--amber)}
+/* ticket */
+.ticket{display:none;text-align:center}
+.ticket.show{display:block}
+.code{font-family:var(--mono);font-size:40px;letter-spacing:.22em;color:var(--amber);font-weight:700;margin:12px 0}
+/* track */
+.tline{display:flex;gap:0;margin-top:18px}
+.stage{flex:1;text-align:center;position:relative}
+.stage .dot{width:16px;height:16px;border-radius:50%;background:#20262d;border:2px solid var(--line);margin:0 auto 8px;position:relative;z-index:1}
+.stage.done .dot{background:var(--green);border-color:var(--green)}
+.stage.cur .dot{background:var(--amber);border-color:var(--amber);box-shadow:0 0 10px var(--amber)}
+.stage:after{content:"";position:absolute;top:8px;left:50%;width:100%;height:2px;background:#20262d}
+.stage:last-child:after{display:none}
+.stage.done:after,.stage.cur:after{background:var(--amber)}
+.stage span{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--mute)}
+.stage.cur span,.stage.done span{color:var(--ink)}
+.dialwrap{display:flex;gap:18px;align-items:center;margin-top:18px}
+.dial{width:92px;height:92px;border-radius:50%;background:conic-gradient(var(--amber) calc(var(--p)*1%),#20262d 0);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dial:before{content:"";position:absolute;width:70px;height:70px;border-radius:50%;background:var(--panel2)}
+.dial{position:relative}
+.dial span{font-family:var(--mono);font-size:16px;font-weight:700;color:var(--amber);z-index:1}
+.muted{color:var(--mute);font-size:13px;line-height:1.6}
+.err{color:var(--red);font-size:13px;margin-top:10px;display:none}
+.slotrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.slot{font-family:var(--mono);font-size:11px;letter-spacing:.1em;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#0E1114;cursor:pointer;color:var(--mute)}
+.slot.sel{border-color:var(--amber);color:var(--amber);background:var(--amber-soft)}
+.slot.none{opacity:.4;cursor:not-allowed}
+footer{border-top:1px solid var(--line);padding:20px;text-align:center;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--mute)}
+@media(max-width:640px){.grid{grid-template-columns:1fr}.grid .full{grid-column:auto}}
+</style></head><body>
+<header>
+ <div class="brand"><b>KL</b>INK<small>LAUNDRY CONSOLE</small></div>
+ <nav><button class="on" data-tab="wash">WASH</button><button data-tab="track">TRACK</button><button data-tab="rent">RENT</button></nav>
+</header>
+<main>
+<section id="tab-wash" class="tab on">
+ <h2 class="sec">CONSOLE — LIVE MACHINES</h2>
+ <div class="board" id="board"></div>
+ <h2 class="sec">NEW ORDER</h2>
+ <div class="panel">
+  <form id="orderform">
+   <div class="grid">
+    <div><label>FULL NAME</label><input id="f_name" required placeholder="Your name"></div>
+    <div><label>PHONE</label><input id="f_phone" required type="tel" placeholder="08XX XXX XXXX"></div>
+    <div><label>SERVICE</label><select id="f_service"><option>Wash & Fold</option><option>Wash & Iron</option><option>Dry Clean</option></select></div>
+    <div><label>EST. WEIGHT (KG, OPTIONAL)</label><input id="f_kg" type="number" min="1" step="0.5" placeholder="e.g. 4"></div>
+    <div class="full"><label>MODE</label><div class="radios"><label class="sel"><input type="radio" name="mode" value="Drop-off" checked>DROP-OFF</label><label><input type="radio" name="mode" value="Pickup">PICKUP & DELIVERY</label></div></div>
+    <div class="full" id="pickup_fields" style="display:none"><label>PICKUP ADDRESS</label><input id="f_addr" placeholder="Street, area, landmark"></div>
+    <div class="full"><label>NOTES (OPTIONAL)</label><textarea id="f_notes" rows="2" placeholder="Stain warnings, fabric care, timing…"></textarea></div>
+   </div>
+   <div class="err" id="oerr"></div>
+   <button class="btn" style="margin-top:16px" type="submit">SUBMIT ORDER</button>
+  </form>
+  <div class="ticket" id="ticket">
+   <p class="muted">Order in the system. Your code:</p>
+   <div class="code" id="tcode">KLN-0000</div>
+   <p class="muted">Save this code. Track your wash with it on the TRACK tab.</p>
+   <button class="btn ghost" style="margin-top:14px;max-width:280px" onclick="go('track')">TRACK THIS ORDER</button>
+   <button class="btn ghost" style="margin-top:10px;max-width:280px" onclick="newOrder()">PLACE ANOTHER</button>
+  </div>
+ </div>
+</section>
+<section id="tab-track" class="tab">
+ <h2 class="sec">TRACK ORDER</h2>
+ <div class="panel">
+  <label>ORDER CODE</label>
+  <div style="display:flex;gap:10px"><input id="t_input" placeholder="KLN-0000" style="font-family:var(--mono);letter-spacing:.18em"><button class="btn" style="width:auto" onclick="track()">FIND</button></div>
+  <div class="err" id="terr"></div>
+  <div id="t_result" style="display:none">
+   <div class="dialwrap"><div class="dial" id="t_dial" style="--p:0"><span id="t_pct">0%</span></div>
+   <div><div style="font-family:var(--mono);font-size:13px;letter-spacing:.14em" id="t_status"></div><div class="muted" id="t_meta"></div></div></div>
+   <div class="tline" id="t_line"></div>
+  </div>
+ </div>
+</section>
+<section id="tab-rent" class="tab">
+ <h2 class="sec">RENT A MACHINE</h2>
+ <div class="panel">
+  <p class="muted" style="margin-bottom:16px">Two self-service machines, booked by the slot. Come with your load, the machine is yours for the block.</p>
+  <div class="grid">
+   <div><label>MACHINE</label><select id="r_machine"><option>W-1</option><option>W-2</option><option>D-1</option><option>D-2</option></select></div>
+   <div><label>DATE</label><input id="r_date" type="date"></div>
+   <div class="full"><label>AVAILABLE SLOTS</label><div class="slotrow" id="r_slots"><span class="muted">Pick a date first.</span></div></div>
+   <div><label>YOUR NAME</label><input id="r_name" required></div>
+   <div><label>PHONE</label><input id="r_phone" type="tel"></div>
+  </div>
+  <div class="err" id="rerr"></div>
+  <button class="btn" style="margin-top:16px" onclick="bookSlot()">BOOK SLOT</button>
+  <div class="ticket" id="rticket"><p class="muted">Slot booked. Show this at the shop:</p><div class="code" id="rcode" style="font-size:26px"></div></div>
+ </div>
+</section>
+</main>
+<footer>KLINK · LAUNDRY, HANDLED.</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SB_URL='https://wyffeifapgjyndsickzw.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind5ZmZlaWZhcGdqeW5kc2lja3p3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQwNzM3NjgsImV4cCI6MjEwOTY0OTc2OH0.AXafD7_W1P5VsxagcBbFzX1oYZ3sewuLIEvrbaIaogQ';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+const STAGES=['intake','washing','drying','ready','delivered'],LABELS={intake:'INTAKE',washing:'WASHING',drying:'DRYING',ready:'READY',delivered:'DELIVERED'};
+function go(t){document.querySelectorAll('.tab').forEach(e=>e.classList.remove('on'));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));document.getElementById('tab-'+t).classList.add('on');window.scrollTo({top:0,behavior:'smooth'})}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+document.querySelectorAll('.radios input').forEach(r=>r.onchange=()=>{document.querySelectorAll('.radios label').forEach(l=>l.classList.toggle('sel',l.querySelector('input').checked));document.getElementById('pickup_fields').style.display=r.value==='Pickup'?'block':'none'});
+async function drawBoard(){const{data}=await sb.rpc('klink_board');const occ={};(data||[]).forEach(r=>occ[r.machine]={status:r.status,code:r.code});
+const tiles=[['W-1','WASHER'],['W-2','WASHER'],['W-3','WASHER'],['D-1','DRYER'],['D-2','DRYER']];
+document.getElementById('board').innerHTML=tiles.map(([id,kind])=>{const o=occ[id],busy=!!o;const st=o?LABELS[o.status]||o.status.toUpperCase():'IDLE';return `<div class="mtile ${busy?'busy':''} ${o&&o.status==='drying'?'drying':''}"><div class="drum"><div class="load"></div></div><div class="mid">${id} · ${kind}</div><div class="st"><span class="led"></span>${st}</div></div>`}).join('')}
+drawBoard();setInterval(drawBoard,20000);
+document.getElementById('orderform').onsubmit=async e=>{e.preventDefault();const err=document.getElementById('oerr');err.style.display='none';
+const mode=document.querySelector('input[name=mode]:checked').value;const code='KLN-'+Math.floor(1000+Math.random()*9000);
+const ins={code,customer_name:f_name.value.trim(),phone:f_phone.value.trim(),service:f_service.value,mode,address:f_addr.value.trim()||null,weight_kg:f_kg.value?Number(f_kg.value):null,notes:f_notes.value.trim()||null,status:'intake'};
+const{error}=await sb.from('klink_orders').insert(ins);
+if(error){err.textContent='Could not submit. Check your connection and try again.';err.style.display='block';return}
+document.getElementById('orderform').style.display='none';document.getElementById('tcode').textContent=code;document.getElementById('ticket').classList.add('show');drawBoard()};
+function newOrder(){document.getElementById('ticket').classList.remove('show');document.getElementById('orderform').style.display='block';document.getElementById('orderform').reset();document.querySelectorAll('.radios label')[0].click()}
+async function track(){const err=document.getElementById('terr');err.style.display='none';const c=t_input.value.trim();if(!c)return;
+const{data,error}=await sb.rpc('klink_track',{p_code:c});
+if(error||!data||!data.length){err.textContent='No order with that code. Check it and try again.';err.style.display='block';document.getElementById('t_result').style.display='none';return}
+const o=Array.isArray(data)?data[0]:data;const i=STAGES.indexOf(o.status);const pct=i<0?0:Math.round(i/(STAGES.length-1)*100);
+document.getElementById('t_result').style.display='block';document.getElementById('t_dial').style.setProperty('--p',pct);document.getElementById('t_pct').textContent=pct+'%';
+document.getElementById('t_status').textContent=LABELS[o.status]||o.status.toUpperCase();
+document.getElementById('t_meta').textContent=(o.machine?('Machine '+o.machine+' · '):'')+new Date(o.created_at).toLocaleString('en-NG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+document.getElementById('t_line').innerHTML=STAGES.map((s,j)=>`<div class="stage ${j<i?'done':j===i?'cur':''}"><div class="dot"></div><span>${LABELS[s]}</span></div>`).join('')}
+t_input.addEventListener('keydown',e=>{if(e.key==='Enter')track()});
+const r_date=document.getElementById('r_date');r_date.min=new Date().toISOString().slice(0,10);r_date.onchange=loadSlots;
+async function loadSlots(){const err=document.getElementById('rerr');err.style.display='none';if(!r_date.value)return;let sel=null;
+const{data}=await sb.rpc('klink_free_slots',{p_machine:r_machine.value,p_date:r_date.value});const all=['10:00-12:00','12:00-14:00','14:00-16:00','16:00-18:00','18:00-20:00'];const free=new Set(data||[]);
+document.getElementById('r_slots').innerHTML=all.map(s=>`<span class="slot ${free.has(s)?'':'none'}" data-s="${s}">${s}</span>`).join('');
+document.querySelectorAll('#r_slots .slot:not(.none)').forEach(el=>el.onclick=()=>{document.querySelectorAll('#r_slots .slot').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');sel=el.dataset.s})}
+async function bookSlot(){const err=document.getElementById('rerr');err.style.display='none';const sel=document.querySelector('#r_slots .slot.sel');
+if(!r_date.value||!sel){err.textContent='Pick a date and a free slot first.';err.style.display='block';return}
+if(!r_name.value.trim()||!r_phone.value.trim()){err.textContent='Name and phone are needed to hold the slot.';err.style.display='block';return}
+const{error}=await sb.from('klink_rentals').insert({machine:r_machine.value,booking_date:r_date.value,slot:sel.dataset.s,name:r_name.value.trim(),phone:r_phone.value.trim()});
+if(error){err.textContent='Could not book. Try again.';err.style.display='block';return}
+document.getElementById('rcode').textContent=r_machine.value+' · '+r_date.value+' · '+sel.dataset.s;document.getElementById('rticket').classList.add('show');loadSlots()}
+</script></body></html>
